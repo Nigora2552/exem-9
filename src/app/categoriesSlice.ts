@@ -1,15 +1,17 @@
 import type {CategoryApi, FormMutation, ICategories} from "../types";
 import {createAsyncThunk, createSlice} from "@reduxjs/toolkit";
 import axiosApi from "../axiosApi.ts";
-import type {RootState} from "./store/store.ts";
+import type {AppDispatch, RootState} from "./store/store.ts";
 
 interface CategoriesState {
-    category: ICategories[];
+    categories: ICategories[];
+    oneCategory: FormMutation | null;
     loading: boolean;
 }
 
 const initialState: CategoriesState = {
-    category: [],
+    categories: [],
+    oneCategory: null,
     loading: false,
 }
 
@@ -32,17 +34,47 @@ export const categorySlice = createSlice({
         });
         builder.addCase(fetchCategory.fulfilled, (state, action) => {
             state.loading = false;
-            state.category = action.payload
+            state.categories = action.payload
         });
         builder.addCase(fetchCategory.rejected, (state) => {
+            state.loading = false;
+        });
+        builder.addCase(removeCategoryById.pending, (state) => {
+            state.loading = true;
+        });
+        builder.addCase(removeCategoryById.fulfilled, (state) => {
+            state.loading = false;
+        });
+        builder.addCase(removeCategoryById.rejected, (state) => {
+            state.loading = false;
+        });
+        builder.addCase(editCategoryById.pending, (state) => {
+            state.loading = true;
+        });
+        builder.addCase(editCategoryById.fulfilled, (state) => {
+            state.loading = false;
+        });
+        builder.addCase(editCategoryById.rejected, (state) => {
+            state.loading = false;
+        });
+        builder.addCase(getOneCategory.pending, (state) => {
+            state.loading = true;
+            state.oneCategory = null
+        });
+        builder.addCase(getOneCategory.fulfilled, (state, action) => {
+            state.loading = false;
+            state.oneCategory = action.payload
+        });
+        builder.addCase(getOneCategory.rejected, (state) => {
             state.loading = false;
         });
     }
 });
 
 
-
-export const selectCategories = (state: RootState)=> state.category.category
+export const selectCategories = (state: RootState) => state.category.categories
+export const selectOneCategory = (state: RootState) => state.category.oneCategory
+export const selectLoading = (state: RootState) => state.category.loading
 
 export const addCategory = createAsyncThunk<void, FormMutation | null>('category/addCategory',
     async (category) => {
@@ -63,6 +95,26 @@ export const fetchCategory = createAsyncThunk<ICategories[], void>('category/fet
             })
         }
         return []
+    });
+
+
+export const removeCategoryById = createAsyncThunk<void, string, {
+    dispatch: AppDispatch
+}>('category/removeCategoryById',
+    async (id, thunkAPI) => {
+        await axiosApi.delete(`category/${id}.json`)
+        await thunkAPI.dispatch(fetchCategory())
+    });
+
+export const editCategoryById = createAsyncThunk<void, { id: string, category: FormMutation }>('category/editCategoryById',
+    async ({id, category}) => {
+        await axiosApi.put(`category/${id}.json`, category)
+    });
+
+export const getOneCategory = createAsyncThunk <FormMutation | null, string>('category/getOneCategory',
+    async (id) => {
+    const response = await axiosApi.get(`category/${id}.json`);
+    return response.data
     })
 
 export const categoryReducer = categorySlice.reducer;

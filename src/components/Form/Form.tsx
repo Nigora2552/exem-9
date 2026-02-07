@@ -1,13 +1,15 @@
 import {type ChangeEvent, useState} from "react";
 import type {FormMutation} from "../../types";
+import Spinner from "../Spinner/Spinner.tsx";
 
 interface Props {
     initialValues?: FormMutation | null;
     isEdit?: boolean;
-    addCategory: (category: FormMutation) => void
+    submitForm: (category: FormMutation) => void;
+    loading?: boolean;
 }
 
-const Form: React.FC<Props> = ({initialValues, isEdit = false,addCategory}) => {
+const Form: React.FC<Props> = ({initialValues,loading, isEdit = false,submitForm}) => {
     const [form, setForm] = useState<FormMutation>(initialValues || {category: '', type: ''});
 
     const onInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -16,15 +18,16 @@ const Form: React.FC<Props> = ({initialValues, isEdit = false,addCategory}) => {
         setForm({...form, [name]: value})
     }
 
-    const onSubmitForm = (e: React.FormEvent) => {
+    const onSubmitForm = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if(form.category.trim().length > 0 && form.type.trim().length > 0){
-            addCategory({...form})
+            submitForm({...form});
         }
 
         setForm({category: '', type: ''})
     }
+
     return (
         <form onSubmit={onSubmitForm} className='container-md mt-3 p-2'>
             <input
@@ -46,7 +49,7 @@ const Form: React.FC<Props> = ({initialValues, isEdit = false,addCategory}) => {
                 <option value="income">Income</option>
                 <option value="expense">Expense</option>
             </select>
-            <button type="submit" className="btn btn-secondary">{isEdit ? 'Edit' : 'Save'}</button>
+            <button type="submit" className="btn btn-secondary me-3">{isEdit ? 'Save' : 'Edit'}{loading && <Spinner/>}</button>
         </form>
     );
 };
